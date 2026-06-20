@@ -8,6 +8,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.coursework.domain.model.Point
 import com.example.coursework.domain.model.Poi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapView
@@ -28,56 +30,76 @@ fun MapLibreMapView(
     onMapClick: (Point) -> Unit = {}
 ) {
     val context = LocalContext.current
+    var mapView by remember { mutableStateOf<MapView?>(null) }
+
+    // Copy MBTiles file on first composition
+    LaunchedEffect(Unit) {
+        MBTilesHelper.copyMBTilesToStorage(context)
+    }
 
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
             Log.d(TAG, "Creating MapView")
             MapView(ctx).apply {
+                mapView = this
                 onCreate(Bundle())
                 Log.d(TAG, "onCreate called")
 
                 getMapAsync { map ->
                     Log.d(TAG, "getMapAsync callback")
 
+                    // Get path to MBTiles file
+                    val mbtilesPath = MBTilesHelper.getMBTilesPath(ctx)
+
+                    if (mbtilesPath == null) {
+                        Log.e(TAG, "MBTiles file not found!")
+                        return@getMapAsync
+                    }
+
+                    Log.d(TAG, "Using MBTiles from: $mbtilesPath")
+
                     val styleJson = """
                         {
                           "version": 8,
                           "sources": {
-                            "osm": {
+                            "mbtiles": {
                               "type": "raster",
-                              "tiles": ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-                              "tileSize": 256,
-                              "attribution": "© OpenStreetMap contributors"
+                              "url": "mbtiles://$mbtilesPath",
+                              "tileSize": 256
                             }
                           },
                           "layers": [
                             {
-                              "id": "osm",
+                              "id": "mbtiles",
                               "type": "raster",
-                              "source": "osm",
+                              "source": "mbtiles",
                               "minzoom": 0,
-                              "maxzoom": 19
+                              "maxzoom": 22
                             }
                           ]
                         }
                     """.trimIndent()
 
-                    Log.d(TAG, "Loading style: OpenStreetMap")
+                    Log.d(TAG, "Loading offline style from MBTiles")
 
                     map.setStyle(Style.Builder().fromJson(styleJson)) { style ->
-                        Log.d(TAG, "Style loaded!")
+                        if (style != null) {
+                            Log.d(TAG, "Offline style loaded successfully!")
 
-                        map.cameraPosition = CameraPosition.Builder()
-                            .target(LatLng(55.7558, 37.6173))
-                            .zoom(12.0)
-                            .build()
+                            map.cameraPosition = CameraPosition.Builder()
+                                .target(LatLng(55.7558, 37.6173))
+                                .zoom(12.0)
+                                .build()
 
-                        Log.d(TAG, "Camera positioned")
+                            Log.d(TAG, "Camera positioned to Moscow")
+                        } else {
+                            Log.e(TAG, "Style failed to load!")
+                        }
                     }
 
                     map.addOnMapClickListener { latLng ->
-                        Log.d(TAG, "Map clicked")
+                        Log.d(TAG, "Map clicked at: ${latLng.latitude}, ${latLng.longitude}")
                         onMapClick(Point(lat = latLng.latitude, lon = latLng.longitude))
                         true
                     }
@@ -90,14 +112,21 @@ fun MapLibreMapView(
         update = { view ->
             view.getMapAsync { map ->
                 map.getStyle { style ->
+                    if (style == null) {
+                        Log.e(TAG, "Cannot update map - style is null")
+                        return@getStyle
+                    }
+
                     map.clear()
 
                     startPoint?.let {
                         map.addMarker(MarkerOptions().position(LatLng(it.lat, it.lon)).title("START"))
+                        Log.d(TAG, "Added START marker")
                     }
 
                     endPoint?.let {
                         map.addMarker(MarkerOptions().position(LatLng(it.lat, it.lon)).title("END"))
+                        Log.d(TAG, "Added END marker")
                     }
 
                     if (routePoints.isNotEmpty()) {
@@ -107,6 +136,7 @@ fun MapLibreMapView(
                                 .color(AndroidColor.BLUE)
                                 .width(5f)
                         )
+                        Log.d(TAG, "Added route with ${routePoints.size} points")
                     }
 
                     pois.forEach { poi ->
@@ -116,6 +146,9 @@ fun MapLibreMapView(
                                 .title(poi.name)
                         )
                     }
+                    if (pois.isNotEmpty()) {
+                        Log.d(TAG, "Added ${pois.size} POI markers")
+                    }
                 }
             }
         }
@@ -123,7 +156,12 @@ fun MapLibreMapView(
 
     DisposableEffect(Unit) {
         onDispose {
-            Log.d(TAG, "Disposing MapView")
+            Log.d(TAG, "Disposing MapView - calling lifecycle methods")
+            mapView?.let {
+                it.onPause()
+                it.onStop()
+                it.onDestroy()
+            }
         }
     }
 }

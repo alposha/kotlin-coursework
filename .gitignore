@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Large map files
+*.mbtiles
+*.osm.pbf
