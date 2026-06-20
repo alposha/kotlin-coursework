@@ -27,14 +27,37 @@ fun MapLibreMapView(
     endPoint: Point? = null,
     routePoints: List<Point> = emptyList(),
     pois: List<Poi> = emptyList(),
+    zoomInTrigger: Int = 0,
+    zoomOutTrigger: Int = 0,
     onMapClick: (Point) -> Unit = {}
 ) {
     val context = LocalContext.current
     var mapView by remember { mutableStateOf<MapView?>(null) }
 
-    // Copy MBTiles file on first composition
-    LaunchedEffect(Unit) {
-        MBTilesHelper.copyMBTilesToStorage(context)
+    // Handle zoom in
+    LaunchedEffect(zoomInTrigger) {
+        if (zoomInTrigger > 0) {
+            mapView?.getMapAsync { map ->
+                val currentZoom = map.cameraPosition.zoom
+                map.animateCamera(
+                    org.maplibre.android.camera.CameraUpdateFactory.zoomTo(currentZoom + 1.0)
+                )
+                Log.d(TAG, "Zoom in to ${currentZoom + 1.0}")
+            }
+        }
+    }
+
+    // Handle zoom out
+    LaunchedEffect(zoomOutTrigger) {
+        if (zoomOutTrigger > 0) {
+            mapView?.getMapAsync { map ->
+                val currentZoom = map.cameraPosition.zoom
+                map.animateCamera(
+                    org.maplibre.android.camera.CameraUpdateFactory.zoomTo(currentZoom - 1.0)
+                )
+                Log.d(TAG, "Zoom out to ${currentZoom - 1.0}")
+            }
+        }
     }
 
     AndroidView(
@@ -49,43 +72,38 @@ fun MapLibreMapView(
                 getMapAsync { map ->
                     Log.d(TAG, "getMapAsync callback")
 
-                    // Get path to MBTiles file
-                    val mbtilesPath = MBTilesHelper.getMBTilesPath(ctx)
-
-                    if (mbtilesPath == null) {
-                        Log.e(TAG, "MBTiles file not found!")
-                        return@getMapAsync
-                    }
-
-                    Log.d(TAG, "Using MBTiles from: $mbtilesPath")
-
                     val styleJson = """
                         {
                           "version": 8,
                           "sources": {
-                            "mbtiles": {
+                            "osm": {
                               "type": "raster",
-                              "url": "mbtiles://$mbtilesPath",
-                              "tileSize": 256
+                              "tiles": [
+                                "https://a.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                                "https://b.tile.openstreetmap.org/{z}/{x}/{y}.png",
+                                "https://c.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                              ],
+                              "tileSize": 256,
+                              "attribution": "© OpenStreetMap contributors"
                             }
                           },
                           "layers": [
                             {
-                              "id": "mbtiles",
+                              "id": "osm",
                               "type": "raster",
-                              "source": "mbtiles",
+                              "source": "osm",
                               "minzoom": 0,
-                              "maxzoom": 22
+                              "maxzoom": 19
                             }
                           ]
                         }
                     """.trimIndent()
 
-                    Log.d(TAG, "Loading offline style from MBTiles")
+                    Log.d(TAG, "Loading online OpenStreetMap style")
 
                     map.setStyle(Style.Builder().fromJson(styleJson)) { style ->
                         if (style != null) {
-                            Log.d(TAG, "Offline style loaded successfully!")
+                            Log.d(TAG, "Online style loaded successfully!")
 
                             map.cameraPosition = CameraPosition.Builder()
                                 .target(LatLng(55.7558, 37.6173))

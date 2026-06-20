@@ -20,6 +20,9 @@ fun MapScreen(
     val viewModel: MapViewModel = remember { MapViewModel(context) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    var zoomInTrigger by remember { mutableStateOf(0) }
+    var zoomOutTrigger by remember { mutableStateOf(0) }
+
     Scaffold(
         floatingActionButton = {
             Column(
@@ -53,10 +56,35 @@ fun MapScreen(
                 endPoint = state.end,
                 routePoints = state.route?.points ?: emptyList(),
                 pois = state.poisOnRoute,
+                zoomInTrigger = zoomInTrigger,
+                zoomOutTrigger = zoomOutTrigger,
                 onMapClick = { point ->
                     viewModel.onMapClick(point)
                 }
             )
+
+            // Zoom controls
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FloatingActionButton(
+                    onClick = { zoomInTrigger++ },
+                    modifier = Modifier.size(48.dp),
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    Text("+", style = MaterialTheme.typography.headlineMedium)
+                }
+                FloatingActionButton(
+                    onClick = { zoomOutTrigger++ },
+                    modifier = Modifier.size(48.dp),
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    Text("-", style = MaterialTheme.typography.headlineMedium)
+                }
+            }
 
             // Loading indicator
             if (state.isLoading) {
