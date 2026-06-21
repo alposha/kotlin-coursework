@@ -15,9 +15,18 @@ class GraphHopperClient {
     private val baseUrl = "http://10.0.2.2:8989" // Android emulator localhost
 
     suspend fun getRoute(start: Point, end: Point): Route = withContext(Dispatchers.IO) {
-        val url = "$baseUrl/route?profile=foot" +
-                "&point=${start.lat},${start.lon}" +
-                "&point=${end.lat},${end.lon}"
+        getRoute(listOf(start, end))
+    }
+
+    suspend fun getRoute(points: List<Point>): Route = withContext(Dispatchers.IO) {
+        require(points.size >= 2) { "Route must have at least 2 points" }
+
+        val url = buildString {
+            append("$baseUrl/route?profile=foot")
+            points.forEach { point ->
+                append("&point=${point.lat},${point.lon}")
+            }
+        }
 
         val request = Request.Builder()
             .url(url)
@@ -34,11 +43,12 @@ class GraphHopperClient {
         val path = json.getJSONArray("paths").getJSONObject(0)
 
         val distance = path.getDouble("distance")
+        val time = path.optDouble("time", -1.0).let { if (it > 0) it / 1000.0 else null }
         val encodedPolyline = path.getString("points")
 
         val points = decodePolyline(encodedPolyline)
 
-        return Route(points = points, distance = distance)
+        return Route(points = points, distance = distance, time = time)
     }
 
     private fun decodePolyline(encoded: String): List<Point> {

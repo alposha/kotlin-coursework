@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.coursework.ui.components.PoiListSheet
+import com.example.coursework.ui.components.TimeSelectionDropdown
 import com.example.coursework.ui.map.MapLibreMapView
 import com.example.coursework.ui.viewmodel.MapViewModel
 
@@ -29,7 +30,7 @@ fun MapScreen(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (state.start != null && state.end != null && state.route == null) {
+                if (state.start != null && state.route == null) {
                     FloatingActionButton(
                         onClick = { viewModel.buildRoute() },
                         containerColor = MaterialTheme.colorScheme.primary
@@ -62,6 +63,48 @@ fun MapScreen(
                     viewModel.onMapClick(point)
                 }
             )
+
+            // Time selection dropdown (only visible when start is selected but no end point)
+            if (state.start != null && state.end == null && state.route == null) {
+                TimeSelectionDropdown(
+                    selectedTimeMinutes = state.maxWalkTimeMinutes,
+                    onTimeSelected = { viewModel.setMaxWalkTime(it) },
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(16.dp)
+                )
+            }
+
+            // Route info card
+            state.route?.let { route ->
+                route.time?.let { timeSeconds ->
+                    Card(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text(
+                                text = "Время: ${formatTime(timeSeconds)}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = "Расстояние: ${formatDistance(route.distance)}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                }
+            }
 
             // Zoom controls
             Column(
@@ -124,5 +167,26 @@ fun MapScreen(
                 }
             }
         }
+    }
+}
+
+private fun formatTime(seconds: Double): String {
+    val totalMinutes = (seconds / 60).toInt()
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+
+    return if (hours > 0) {
+        "${hours}ч ${minutes}мин"
+    } else {
+        "${minutes}мин"
+    }
+}
+
+private fun formatDistance(meters: Double): String {
+    val km = meters / 1000.0
+    return if (km >= 1.0) {
+        "%.1f км".format(km)
+    } else {
+        "${meters.toInt()} м"
     }
 }

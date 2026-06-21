@@ -9,6 +9,7 @@ import com.example.coursework.domain.model.Point
 import com.example.coursework.domain.model.Poi
 import com.example.coursework.domain.model.PoiCategory
 import com.example.coursework.domain.model.Route
+import com.example.coursework.domain.usecase.BuildCircularRouteUseCase
 import com.example.coursework.domain.usecase.FindNearbyPoisUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +23,7 @@ data class MapState(
     val poisOnRoute: List<Poi> = emptyList(),
     val allPois: List<Poi> = emptyList(),
     val selectedCategories: Set<PoiCategory> = emptySet(),
+    val maxWalkTimeMinutes: Int = 60,
     val isLoading: Boolean = false,
     val error: String? = null
 ) {
@@ -38,6 +40,7 @@ class MapViewModel(context: Context) : ViewModel() {
     private val graphHopperClient = GraphHopperClient()
     private val poiRepository = PoiRepository(context)
     private val findNearbyPoisUseCase = FindNearbyPoisUseCase()
+    private val buildCircularRouteUseCase = BuildCircularRouteUseCase(graphHopperClient)
 
     private val _state = MutableStateFlow(MapState())
     val state: StateFlow<MapState> = _state.asStateFlow()
@@ -77,13 +80,19 @@ class MapViewModel(context: Context) : ViewModel() {
     fun buildRoute() {
         val currentState = _state.value
         val start = currentState.start ?: return
-        val end = currentState.end ?: return
 
         viewModelScope.launch {
             _state.value = currentState.copy(isLoading = true, error = null)
 
             try {
-                val route = graphHopperClient.getRoute(start, end)
+                val route = if (currentState.end != null) {
+                    // Regular route: start -> end
+                    graphHopperClient.getRoute(start, currentState.end)
+                } else {
+                    // Circular route: start -> p1 -> p2 -> start
+                    buildCircularRouteUseCase(start, currentState.maxWalkTimeMinutes)
+                }
+
                 val nearbyResult = findNearbyPoisUseCase(currentState.allPois, route, 100.0)
 
                 _state.value = _state.value.copy(
@@ -102,6 +111,10 @@ class MapViewModel(context: Context) : ViewModel() {
 
     fun clearRoute() {
         _state.value = MapState(allPois = _state.value.allPois)
+    }
+
+    fun setMaxWalkTime(minutes: Int) {
+        _state.value = _state.value.copy(maxWalkTimeMinutes = minutes)
     }
 
     fun toggleCategory(category: PoiCategory) {

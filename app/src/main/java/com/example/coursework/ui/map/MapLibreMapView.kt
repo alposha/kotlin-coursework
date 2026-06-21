@@ -17,6 +17,10 @@ import org.maplibre.android.maps.Style
 import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.annotations.PolylineOptions
 import org.maplibre.android.annotations.PolygonOptions
+import org.maplibre.android.annotations.IconFactory
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Color as AndroidColor
 
 private const val TAG = "MAPLIBRE"
@@ -138,13 +142,27 @@ fun MapLibreMapView(
 
                     map.clear()
 
+                    val iconFactory = IconFactory.getInstance(context)
+
                     startPoint?.let {
-                        map.addMarker(MarkerOptions().position(LatLng(it.lat, it.lon)).title("START"))
+                        val startIcon = createColoredMarkerIcon(AndroidColor.RED)
+                        map.addMarker(
+                            MarkerOptions()
+                                .position(LatLng(it.lat, it.lon))
+                                .title("START")
+                                .icon(iconFactory.fromBitmap(startIcon))
+                        )
                         Log.d(TAG, "Added START marker")
                     }
 
                     endPoint?.let {
-                        map.addMarker(MarkerOptions().position(LatLng(it.lat, it.lon)).title("END"))
+                        val endIcon = createColoredMarkerIcon(AndroidColor.BLUE)
+                        map.addMarker(
+                            MarkerOptions()
+                                .position(LatLng(it.lat, it.lon))
+                                .title("END")
+                                .icon(iconFactory.fromBitmap(endIcon))
+                        )
                         Log.d(TAG, "Added END marker")
                     }
 
@@ -170,11 +188,20 @@ fun MapLibreMapView(
                             )
                         }
 
+                        // Determine POI marker color based on category
+                        val markerColor = when (poi.category?.name) {
+                            "GREEN_ZONES" -> AndroidColor.rgb(34, 139, 34) // Green
+                            "ATTRACTIONS" -> AndroidColor.rgb(139, 69, 19) // Brown
+                            else -> AndroidColor.GRAY
+                        }
+                        val poiIcon = createColoredMarkerIcon(markerColor, size = 24)
+
                         // Always add marker at centroid
                         map.addMarker(
                             MarkerOptions()
                                 .position(LatLng(poi.point.lat, poi.point.lon))
                                 .title(poi.name)
+                                .icon(iconFactory.fromBitmap(poiIcon))
                         )
                     }
                     if (pois.isNotEmpty()) {
@@ -195,4 +222,19 @@ fun MapLibreMapView(
             }
         }
     }
+}
+
+private fun createColoredMarkerIcon(color: Int, size: Int = 36): Bitmap {
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    paint.color = color
+    canvas.drawCircle(size / 2f, size / 2f, size / 2f - 2f, paint)
+
+    paint.color = AndroidColor.WHITE
+    paint.strokeWidth = 3f
+    canvas.drawCircle(size / 2f, size / 2f, size / 4f, paint)
+
+    return bitmap
 }
