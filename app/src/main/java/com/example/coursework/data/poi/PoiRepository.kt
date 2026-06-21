@@ -81,7 +81,7 @@ class PoiRepository(private val context: Context) {
                     point = centroid,
                     type = "park",
                     polygon = polygon,
-                    category = PoiCategory.PARKS
+                    category = PoiCategory.GREEN_ZONES
                 )
                 result.add(park)
                 Log.d(TAG, "Parsed park (LineString): ${park.name}, polygon size: ${polygon.size}")
@@ -114,7 +114,7 @@ class PoiRepository(private val context: Context) {
                             point = centroid,
                             type = "park",
                             polygon = polygon,
-                            category = PoiCategory.PARKS
+                            category = PoiCategory.GREEN_ZONES
                         )
                         result.add(park)
                         Log.d(TAG, "Parsed park (MultiPolygon): ${park.name}, polygon size: ${polygon.size}")
@@ -141,26 +141,18 @@ class PoiRepository(private val context: Context) {
         val memorial = properties.optString("memorial", "")
 
         return when {
-            // ATTRACTIONS
-            tourism == "attraction" -> PoiCategory.ATTRACTIONS
+            // GREEN_ZONES
+            leisure == "park" -> PoiCategory.GREEN_ZONES
 
-            // MUSEUMS
-            tourism == "museum" -> PoiCategory.MUSEUMS
-
-            // MEMORIALS
-            historic == "memorial" || historic == "monument" -> PoiCategory.MEMORIALS
-
-            // PARKS
-            leisure == "park" -> PoiCategory.PARKS
-
-            // HISTORIC
-            historic in listOf("building", "manor", "castle", "monastery") -> PoiCategory.HISTORIC
-
-            // MILITARY
-            historic in listOf("aircraft", "cannon", "locomotive") || memorial == "war_memorial" -> PoiCategory.MILITARY
-
-            // RELIGIOUS
-            amenity in listOf("place_of_worship", "monastery") -> PoiCategory.RELIGIOUS
+            // ATTRACTIONS - все остальные POI
+            tourism == "attraction" ||
+            tourism == "museum" ||
+            historic == "memorial" ||
+            historic == "monument" ||
+            historic in listOf("building", "manor", "castle", "monastery") ||
+            historic in listOf("aircraft", "cannon", "locomotive") ||
+            memorial == "war_memorial" ||
+            amenity in listOf("place_of_worship", "monastery") -> PoiCategory.ATTRACTIONS
 
             else -> null
         }

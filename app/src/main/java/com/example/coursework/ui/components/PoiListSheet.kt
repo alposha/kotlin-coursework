@@ -50,7 +50,7 @@ fun PoiListSheet(
                     FilterChip(
                         selected = category in selectedCategories,
                         onClick = { onCategoryToggle(category) },
-                        label = { Text("${category.icon} ${category.displayName}") }
+                        label = { Text(category.displayName) }
                     )
                 }
             }
