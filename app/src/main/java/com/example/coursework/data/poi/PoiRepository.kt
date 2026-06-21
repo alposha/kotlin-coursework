@@ -14,7 +14,7 @@ private const val TAG = "PoiRepository"
 class PoiRepository(private val context: Context) {
 
     suspend fun loadPois(): List<Poi> = withContext(Dispatchers.IO) {
-        val json = context.assets.open("poi.geojson").bufferedReader().use { it.readText() }
+        val json = context.assets.open("poi_full_moscow.geojson").bufferedReader().use { it.readText() }
         parsePois(json)
     }
 
