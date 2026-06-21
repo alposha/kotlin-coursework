@@ -55,7 +55,7 @@ fun MapScreen(
                 startPoint = state.start,
                 endPoint = state.end,
                 routePoints = state.route?.points ?: emptyList(),
-                pois = state.poisOnRoute,
+                pois = state.filteredRoutePois,
                 zoomInTrigger = zoomInTrigger,
                 zoomOutTrigger = zoomOutTrigger,
                 onMapClick = { point ->
@@ -115,7 +115,12 @@ fun MapScreen(
                         .fillMaxWidth()
                         .heightIn(max = 300.dp)
                 ) {
-                    PoiListSheet(pois = state.poisOnRoute)
+                    PoiListSheet(
+                        pois = state.filteredRoutePois,
+                        totalPois = state.poisOnRoute.size,
+                        selectedCategories = state.selectedCategories,
+                        onCategoryToggle = { category -> viewModel.toggleCategory(category) }
+                    )
                 }
             }
         }

@@ -3,6 +3,7 @@ package com.example.coursework.data.poi
 import android.content.Context
 import android.util.Log
 import com.example.coursework.domain.model.Poi
+import com.example.coursework.domain.model.PoiCategory
 import com.example.coursework.domain.model.Point
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,13 +45,19 @@ class PoiRepository(private val context: Context) {
                     "unknown"
                 }
 
-                result.add(
-                    Poi(
-                        name = properties.getString("name"),
-                        point = Point(lat = lat, lon = lon),
-                        type = type
+                val category = determineCategory(properties)
+
+                // Only add POI if it has a category
+                if (category != null) {
+                    result.add(
+                        Poi(
+                            name = properties.getString("name"),
+                            point = Point(lat = lat, lon = lon),
+                            type = type,
+                            category = category
+                        )
                     )
-                )
+                }
             }
 
             // Parse LineString POIs (parks)
@@ -73,7 +80,8 @@ class PoiRepository(private val context: Context) {
                     name = properties.getString("name"),
                     point = centroid,
                     type = "park",
-                    polygon = polygon
+                    polygon = polygon,
+                    category = PoiCategory.PARKS
                 )
                 result.add(park)
                 Log.d(TAG, "Parsed park (LineString): ${park.name}, polygon size: ${polygon.size}")
@@ -105,7 +113,8 @@ class PoiRepository(private val context: Context) {
                             name = properties.getString("name"),
                             point = centroid,
                             type = "park",
-                            polygon = polygon
+                            polygon = polygon,
+                            category = PoiCategory.PARKS
                         )
                         result.add(park)
                         Log.d(TAG, "Parsed park (MultiPolygon): ${park.name}, polygon size: ${polygon.size}")
@@ -122,5 +131,38 @@ class PoiRepository(private val context: Context) {
         val avgLat = points.map { it.lat }.average()
         val avgLon = points.map { it.lon }.average()
         return Point(lat = avgLat, lon = avgLon)
+    }
+
+    private fun determineCategory(properties: JSONObject): PoiCategory? {
+        val tourism = properties.optString("tourism", "")
+        val historic = properties.optString("historic", "")
+        val leisure = properties.optString("leisure", "")
+        val amenity = properties.optString("amenity", "")
+        val memorial = properties.optString("memorial", "")
+
+        return when {
+            // ATTRACTIONS
+            tourism == "attraction" -> PoiCategory.ATTRACTIONS
+
+            // MUSEUMS
+            tourism == "museum" -> PoiCategory.MUSEUMS
+
+            // MEMORIALS
+            historic == "memorial" || historic == "monument" -> PoiCategory.MEMORIALS
+
+            // PARKS
+            leisure == "park" -> PoiCategory.PARKS
+
+            // HISTORIC
+            historic in listOf("building", "manor", "castle", "monastery") -> PoiCategory.HISTORIC
+
+            // MILITARY
+            historic in listOf("aircraft", "cannon", "locomotive") || memorial == "war_memorial" -> PoiCategory.MILITARY
+
+            // RELIGIOUS
+            amenity in listOf("place_of_worship", "monastery") -> PoiCategory.RELIGIOUS
+
+            else -> null
+        }
     }
 }

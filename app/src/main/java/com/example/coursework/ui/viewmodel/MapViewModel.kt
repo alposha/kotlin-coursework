@@ -7,6 +7,7 @@ import com.example.coursework.data.graphhopper.GraphHopperClient
 import com.example.coursework.data.poi.PoiRepository
 import com.example.coursework.domain.model.Point
 import com.example.coursework.domain.model.Poi
+import com.example.coursework.domain.model.PoiCategory
 import com.example.coursework.domain.model.Route
 import com.example.coursework.domain.usecase.FindNearbyPoisUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,9 +21,17 @@ data class MapState(
     val route: Route? = null,
     val poisOnRoute: List<Poi> = emptyList(),
     val allPois: List<Poi> = emptyList(),
+    val selectedCategories: Set<PoiCategory> = emptySet(),
     val isLoading: Boolean = false,
     val error: String? = null
-)
+) {
+    val filteredRoutePois: List<Poi>
+        get() = if (selectedCategories.isEmpty()) {
+            poisOnRoute
+        } else {
+            poisOnRoute.filter { it.category in selectedCategories }
+        }
+}
 
 class MapViewModel(context: Context) : ViewModel() {
 
@@ -93,5 +102,15 @@ class MapViewModel(context: Context) : ViewModel() {
 
     fun clearRoute() {
         _state.value = MapState(allPois = _state.value.allPois)
+    }
+
+    fun toggleCategory(category: PoiCategory) {
+        val currentCategories = _state.value.selectedCategories
+        val newCategories = if (category in currentCategories) {
+            currentCategories - category
+        } else {
+            currentCategories + category
+        }
+        _state.value = _state.value.copy(selectedCategories = newCategories)
     }
 }
