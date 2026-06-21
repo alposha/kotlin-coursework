@@ -29,7 +29,7 @@ fun MapScreen(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (state.start != null && state.end != null) {
+                if (state.start != null && state.end != null && state.route == null) {
                     FloatingActionButton(
                         onClick = { viewModel.buildRoute() },
                         containerColor = MaterialTheme.colorScheme.primary
@@ -38,7 +38,7 @@ fun MapScreen(
                     }
                 }
 
-                if (state.route != null) {
+                if (state.start != null || state.end != null || state.route != null) {
                     FloatingActionButton(
                         onClick = { viewModel.clearRoute() },
                         containerColor = MaterialTheme.colorScheme.secondary
