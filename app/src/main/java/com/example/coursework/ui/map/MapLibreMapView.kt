@@ -16,6 +16,7 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.annotations.PolylineOptions
+import org.maplibre.android.annotations.PolygonOptions
 import android.graphics.Color as AndroidColor
 
 private const val TAG = "MAPLIBRE"
@@ -158,6 +159,18 @@ fun MapLibreMapView(
                     }
 
                     pois.forEach { poi ->
+                        // Draw polygon if available (parks)
+                        if (poi.polygon != null && poi.polygon.isNotEmpty()) {
+                            Log.d(TAG, "Drawing polygon for park: ${poi.name}, points: ${poi.polygon.size}")
+                            map.addPolygon(
+                                PolygonOptions()
+                                    .addAll(poi.polygon.map { LatLng(it.lat, it.lon) })
+                                    .fillColor(AndroidColor.argb(50, 34, 139, 34)) // Semi-transparent green
+                                    .strokeColor(AndroidColor.rgb(34, 139, 34)) // Forest green
+                            )
+                        }
+
+                        // Always add marker at centroid
                         map.addMarker(
                             MarkerOptions()
                                 .position(LatLng(poi.point.lat, poi.point.lon))
@@ -165,7 +178,7 @@ fun MapLibreMapView(
                         )
                     }
                     if (pois.isNotEmpty()) {
-                        Log.d(TAG, "Added ${pois.size} POI markers")
+                        Log.d(TAG, "Added ${pois.size} POI markers (${pois.count { it.polygon != null }} with polygons)")
                     }
                 }
             }
