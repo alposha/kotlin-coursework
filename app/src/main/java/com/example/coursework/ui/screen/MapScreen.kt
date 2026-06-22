@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -66,7 +67,7 @@ fun MapScreen(
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             MapLibreMapView(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().testTag("map"),
                 startPoint = state.start,
                 endPoint = state.end,
                 routePoints = state.route?.points ?: emptyList(),
@@ -146,7 +147,7 @@ fun MapScreen(
             // Loading indicator
             if (state.isLoading) {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().testTag("loading"),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator()
@@ -171,6 +172,7 @@ fun MapScreen(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .heightIn(max = 300.dp)
+                        .testTag("poi_sheet")
                 ) {
                     PoiListSheet(
                         pois = state.filteredRoutePois,
