@@ -113,6 +113,14 @@ class MapViewModel(context: Context) : ViewModel() {
         _state.value = MapState(allPois = _state.value.allPois)
     }
 
+    fun rebuildRoute() {
+        val currentState = _state.value
+        // Clear route but keep start point and settings
+        _state.value = currentState.copy(route = null, poisOnRoute = emptyList())
+        // Rebuild immediately
+        buildRoute()
+    }
+
     fun setMaxWalkTime(minutes: Int) {
         _state.value = _state.value.copy(maxWalkTimeMinutes = minutes)
     }

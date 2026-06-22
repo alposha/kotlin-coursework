@@ -8,17 +8,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.coursework.ui.components.PoiListSheet
 import com.example.coursework.ui.components.TimeSelectionDropdown
 import com.example.coursework.ui.map.MapLibreMapView
 import com.example.coursework.ui.viewmodel.MapViewModel
+import com.example.coursework.ui.viewmodel.MapViewModelFactory
 
 @Composable
 fun MapScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val viewModel: MapViewModel = remember { MapViewModel(context) }
+    val viewModel: MapViewModel = viewModel(
+        factory = MapViewModelFactory(context)
+    )
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     var zoomInTrigger by remember { mutableStateOf(0) }
@@ -36,6 +40,16 @@ fun MapScreen(
                         containerColor = MaterialTheme.colorScheme.primary
                     ) {
                         Text("Build Route", modifier = Modifier.padding(horizontal = 16.dp))
+                    }
+                }
+
+                // Rebuild button for circular routes (when only start point exists with a route)
+                if (state.start != null && state.end == null && state.route != null) {
+                    FloatingActionButton(
+                        onClick = { viewModel.rebuildRoute() },
+                        containerColor = MaterialTheme.colorScheme.primary
+                    ) {
+                        Text("Rebuild", modifier = Modifier.padding(horizontal = 16.dp))
                     }
                 }
 
